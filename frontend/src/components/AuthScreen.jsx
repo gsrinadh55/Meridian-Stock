@@ -1,10 +1,15 @@
-import { ArrowRight, BarChart3, Layers, ShieldCheck, TrendingUp } from "lucide-react";
-import { useInventory } from "../context/InventoryContext";
+import { useState } from 'react';
+import { ArrowRight, BarChart3, Layers, Play, ShieldCheck, TrendingUp } from 'lucide-react';
+import { useInventory } from '../context/InventoryContext';
+
 function AuthScreen() {
-  const { loginWithGoogle, errorMessage } = useInventory();
-  return <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="h-16 bg-white border-b border-slate-200 px-6 lg:px-12 flex items-center justify-between gap-8">
-        <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+  const { loginWithGoogle, enterDemoMode, errorMessage } = useInventory();
+  const [demoRole, setDemoRole] = useState('owner');
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col overflow-x-hidden">
+      <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-3 sm:gap-8">
+        <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
           Meridian Stock
         </span>
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
@@ -18,17 +23,26 @@ function AuthScreen() {
             Stock Ledger
           </a>
         </nav>
-        <button
-    type="button"
-    onClick={loginWithGoogle}
-    className="px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-  >
-          Sign in
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => enterDemoMode(demoRole)}
+            className="px-3 sm:px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            Try Demo
+          </button>
+          <button
+            type="button"
+            onClick={loginWithGoogle}
+            className="px-3 sm:px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            Sign in
+          </button>
+        </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12 lg:py-20">
-        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 lg:py-20">
+        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
             <p className="text-xs font-medium text-slate-500">
               Inventory Control · Demand Forecasting · Supplier Purchasing
@@ -40,29 +54,64 @@ function AuthScreen() {
               Manage SKUs, suppliers, inbound purchase orders, and outbound sales in one operational ledger—backed by time-series demand forecasting that calculates safety stock, reorder points, and days of supply automatically.
             </p>
 
-            {errorMessage && <div className="p-3.5 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
+            {errorMessage && (
+              <div className="p-3.5 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800 break-words">
                 {errorMessage}
-              </div>}
+              </div>
+            )}
 
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-              <button
-    type="button"
-    onClick={loginWithGoogle}
-    className="inline-flex items-center gap-2.5 px-6 py-3 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap"
-  >
-                Continue with Google
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <span className="text-xs text-slate-500">
-                Secured by Firebase Authentication & Cloud Firestore
-              </span>
+            <div className="pt-2 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={loginWithGoogle}
+                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap w-full sm:w-auto"
+                >
+                  Continue with Google
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => enterDemoMode(demoRole)}
+                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3 text-sm font-medium text-slate-900 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap w-full sm:w-auto"
+                >
+                  <Play className="w-4 h-4 text-emerald-700 fill-emerald-700" />
+                  Try Demo (Bang Supply Co.)
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                <span>Demo role:</span>
+                <div className="inline-flex items-center gap-1 p-0.5 bg-slate-200/70 rounded-lg">
+                  {['owner', 'manager', 'staff'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setDemoRole(r)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors ${
+                        demoRole === r
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-slate-400">·</span>
+                <span>No signup required · Isolated & resettable</span>
+              </div>
+
+              <p className="text-xs text-slate-500">
+                Real workspaces are secured by Firebase Authentication & Cloud Firestore.
+              </p>
             </div>
           </div>
 
           <div
-    id="capabilities"
-    className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6"
-  >
+            id="capabilities"
+            className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6"
+          >
             <div>
               <h2 className="font-display text-lg font-semibold text-slate-900">
                 Operational Modules Included
@@ -124,8 +173,8 @@ function AuthScreen() {
           </div>
         </div>
       </main>
-    </div>;
+    </div>
+  );
 }
-export {
-  AuthScreen
-};
+
+export { AuthScreen };

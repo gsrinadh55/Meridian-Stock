@@ -18,6 +18,7 @@ import {
 import { useInventory } from "../context/InventoryContext";
 import { Modal } from "../components/Modal";
 import { triggerCsvDownload } from "../components/Layout";
+import { PageError, PageLoading } from "../components/PageState";
 import { exportCsvApi } from "../lib/apiClient";
 import {
   deleteProduct,
@@ -47,7 +48,7 @@ const adjustmentFormSchema = z.object({
   movementDate: z.string().min(10)
 });
 function ProductsPage() {
-  const { user, products, suppliers, categories: managedCategories, refreshData, formatMoney } = useInventory();
+  const { user, products, suppliers, categories: managedCategories, loadingData, errorMessage, refreshData, formatMoney } = useInventory();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -58,6 +59,7 @@ function ProductsPage() {
   const [imageFile, setImageFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pageError, setPageError] = useState(null);
   const {
     register,
     handleSubmit,
@@ -219,47 +221,61 @@ function ProductsPage() {
   const handleDelete = async (product) => {
     if (!user) return;
     setSubmitting(true);
+    setPageError(null);
     try {
       await deleteProduct(user.uid, product);
       await refreshData();
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to delete product.");
     } finally {
       setSubmitting(false);
     }
   };
   const handleExportCsv = async () => {
-    const headers = [
-      "SKU",
-      "Name",
-      "Category",
-      "Supplier",
-      "Current Stock",
-      "Unit",
-      "Reorder Level",
-      "Max Stock",
-      "Cost Price",
-      "Selling Price",
-      "Stock Value",
-      "Location",
-      "Status"
-    ];
-    const rows = filteredProducts.map((p) => [
-      p.sku,
-      p.name,
-      p.category,
-      p.supplierName || "Unassigned",
-      p.currentStock,
-      p.unit,
-      p.reorderLevel,
-      p.maxStockLevel,
-      p.costPrice,
-      p.sellingPrice,
-      Math.round(p.currentStock * p.costPrice * 100) / 100,
-      p.location,
-      p.status
-    ]);
-    const res = await exportCsvApi({ reportType: "inventory", headers, rows });
-    triggerCsvDownload(res.filename, res.csv);
+    setPageError(null);
+    try {
+      const headers = [
+        "SKU",
+        "Name",
+        "Category",
+        "Supplier",
+        "Current Stock",
+        "Unit",
+        "Reorder Level",
+        "Max Stock",
+        "Cost Price",
+        "Selling Price",
+        "Stock Value",
+        "Location",
+        "Status"
+      ];
+      const rows = filteredProducts.map((p) => [
+        p.sku,
+        p.name,
+        p.category,
+        p.supplierName || "Unassigned",
+        p.currentStock,
+        p.unit,
+        p.reorderLevel,
+        p.maxStockLevel,
+        p.costPrice,
+        p.sellingPrice,
+        Math.round(p.currentStock * p.costPrice * 100) / 100,
+        p.location,
+        p.status
+      ]);
+      const res = await exportCsvApi({ reportType: "inventory", headers, rows });
+      triggerCsvDownload(res.filename, res.csv);
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to export CSV.");
+    }
   };
+  if (loadingData && products.length === 0) {
+    return <PageLoading cards={3} />;
+  }
+  if (errorMessage && products.length === 0) {
+    return <PageError message={errorMessage} onRetry={() => refreshData()} />;
+  }
   return <div className="space-y-6">
       {
     /* Page Header */
@@ -322,7 +338,7 @@ function ProductsPage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start lg:self-auto">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg self-start lg:self-auto max-w-full">
           {[
     ["all", "All"],
     ["low", "Low Stock"],
@@ -339,6 +355,7 @@ function ProductsPage() {
         </div>
       </div>
 
+      {pageError && <PageError message={pageError} />}
       {
     /* Product Table */
   }
@@ -350,7 +367,7 @@ function ProductsPage() {
               Add a new SKU or adjust your current filter criteria.
             </p>
           </div> : <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[740px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <th className="py-3 px-5">Product / SKU</th>
@@ -684,7 +701,7 @@ function ProductsPage() {
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">Quantity</label>
               <input

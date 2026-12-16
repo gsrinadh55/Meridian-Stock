@@ -8,6 +8,7 @@ import { CheckCircle2, Download, Plus, Truck, XCircle } from "lucide-react";
 import { useInventory } from "../context/InventoryContext";
 import { Modal } from "../components/Modal";
 import { triggerCsvDownload } from "../components/Layout";
+import { PageError, PageLoading } from "../components/PageState";
 import { exportCsvApi } from "../lib/apiClient";
 import {
   cancelPurchaseOrder,
@@ -24,12 +25,13 @@ const purchaseFormSchema = z.object({
   notes: z.string().max(500)
 });
 function PurchasesPage() {
-  const { user, products, suppliers, purchases, refreshData, formatMoney } = useInventory();
+  const { user, products, suppliers, purchases, loadingData, errorMessage, refreshData, formatMoney } = useInventory();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pageError, setPageError] = useState(null);
   const [notice, setNotice] = useState(null);
   const {
     register,
@@ -149,10 +151,13 @@ function PurchasesPage() {
     if (!product) return;
     setSubmitting(true);
     setNotice(null);
+    setPageError(null);
     try {
       await receivePurchaseOrder(user.uid, po, product);
       setNotice(`Marked ${po.orderNumber} received (+${po.quantity} ${product.unit} added to ${product.sku}).`);
       await refreshData();
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to receive purchase order.");
     } finally {
       setSubmitting(false);
     }
@@ -160,43 +165,57 @@ function PurchasesPage() {
   const handleCancel = async (po) => {
     if (!user) return;
     setSubmitting(true);
+    setPageError(null);
     try {
       await cancelPurchaseOrder(user.uid, po);
       await refreshData();
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to cancel purchase order.");
     } finally {
       setSubmitting(false);
     }
   };
   const handleExport = async () => {
-    const headers = [
-      "Order Number",
-      "Order Date",
-      "Expected Date",
-      "Received Date",
-      "Supplier",
-      "SKU",
-      "Product",
-      "Quantity",
-      "Unit Cost",
-      "Total Cost",
-      "Status"
-    ];
-    const rows = filteredPurchases.map((po) => [
-      po.orderNumber,
-      po.orderDate,
-      po.expectedDate,
-      po.receivedDate,
-      po.supplierName,
-      po.sku,
-      po.productName,
-      po.quantity,
-      po.unitCost,
-      po.totalCost,
-      po.status
-    ]);
-    const res = await exportCsvApi({ reportType: "purchases", headers, rows });
-    triggerCsvDownload(res.filename, res.csv);
+    setPageError(null);
+    try {
+      const headers = [
+        "Order Number",
+        "Order Date",
+        "Expected Date",
+        "Received Date",
+        "Supplier",
+        "SKU",
+        "Product",
+        "Quantity",
+        "Unit Cost",
+        "Total Cost",
+        "Status"
+      ];
+      const rows = filteredPurchases.map((po) => [
+        po.orderNumber,
+        po.orderDate,
+        po.expectedDate,
+        po.receivedDate,
+        po.supplierName,
+        po.sku,
+        po.productName,
+        po.quantity,
+        po.unitCost,
+        po.totalCost,
+        po.status
+      ]);
+      const res = await exportCsvApi({ reportType: "purchases", headers, rows });
+      triggerCsvDownload(res.filename, res.csv);
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to export CSV.");
+    }
   };
+  if (loadingData && purchases.length === 0 && products.length === 0) {
+    return <PageLoading cards={3} />;
+  }
+  if (errorMessage && purchases.length === 0 && products.length === 0) {
+    return <PageError message={errorMessage} onRetry={() => refreshData()} />;
+  }
   return <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -247,7 +266,7 @@ function PurchasesPage() {
         <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-500">Filter by Status</p>
-            <div className="flex items-center gap-1 mt-2">
+            <div className="flex flex-wrap items-center gap-1 mt-2">
               {["all", "pending", "received", "cancelled"].map((st) => <button
     key={st}
     type="button"
@@ -261,6 +280,7 @@ function PurchasesPage() {
         </div>
       </div>
 
+      {pageError && <PageError message={pageError} />}
       {notice && <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-medium text-emerald-800 flex items-center justify-between">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-emerald-700">
@@ -279,7 +299,7 @@ function PurchasesPage() {
               {products.length === 0 || suppliers.length === 0 ? "Add at least one supplier and product before creating a purchase order." : "Create a purchase order to replenish incoming stock."}
             </p>
           </div> : <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[740px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <th className="py-3 px-5">Order # / Date</th>

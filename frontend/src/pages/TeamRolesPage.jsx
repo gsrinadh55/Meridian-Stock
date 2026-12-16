@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Check, Edit2, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import { useInventory } from "../context/InventoryContext";
 import { Modal } from "../components/Modal";
+import { PageError, PageLoading } from "../components/PageState";
 import { deleteTeamMember, saveTeamMember } from "../lib/firestoreService";
 const memberFormSchema = z.object({
   name: z.string().trim().min(2, "Full name is required").max(120),
@@ -14,11 +15,12 @@ const memberFormSchema = z.object({
   status: z.enum(["active", "invited", "suspended"])
 });
 function TeamRolesPage() {
-  const { user, profile, teamMembers, roleMatrix, refreshData } = useInventory();
+  const { user, profile, teamMembers, roleMatrix, loadingData, errorMessage, refreshData } = useInventory();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pageError, setPageError] = useState(null);
   const {
     register,
     handleSubmit,
@@ -76,13 +78,22 @@ function TeamRolesPage() {
   const handleDelete = async (member) => {
     if (!user) return;
     setSubmitting(true);
+    setPageError(null);
     try {
       await deleteTeamMember(user.uid, member);
       await refreshData();
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to remove team member.");
     } finally {
       setSubmitting(false);
     }
   };
+  if (loadingData && !profile) {
+    return <PageLoading cards={2} />;
+  }
+  if (errorMessage && !profile) {
+    return <PageError message={errorMessage} onRetry={() => refreshData()} />;
+  }
   return <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -102,6 +113,7 @@ function TeamRolesPage() {
         </button>
       </div>
 
+      {pageError && <PageError message={pageError} />}
       {
     /* Team Directory Table */
   }
@@ -117,7 +129,7 @@ function TeamRolesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[640px] text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                 <th className="py-3 px-5">Member</th>

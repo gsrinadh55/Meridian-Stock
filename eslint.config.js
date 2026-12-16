@@ -6,7 +6,7 @@ export default [
   },
   firebaseRulesPlugin.configs['flat/recommended'],
   {
-    files: ['backend/**/*.js'],
+    files: ['backend/**/*.js', 'shared/**/*.js', 'api/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

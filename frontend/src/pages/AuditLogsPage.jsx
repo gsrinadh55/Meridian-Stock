@@ -4,6 +4,7 @@ import { Download, ScrollText, Search } from "lucide-react";
 import { useInventory } from "../context/InventoryContext";
 import { exportCsvApi } from "../lib/apiClient";
 import { triggerCsvDownload } from "../components/Layout";
+import { PageError, PageLoading } from "../components/PageState";
 const MODULES = [
   "all",
   "products",
@@ -18,9 +19,10 @@ const MODULES = [
   "settings"
 ];
 function AuditLogsPage() {
-  const { auditLogs } = useInventory();
+  const { auditLogs, loadingData, errorMessage, refreshData } = useInventory();
   const [search, setSearch] = useState("");
   const [moduleFilter, setModuleFilter] = useState("all");
+  const [exportError, setExportError] = useState(null);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return auditLogs.filter((log) => {
@@ -30,19 +32,30 @@ function AuditLogsPage() {
     });
   }, [auditLogs, search, moduleFilter]);
   const handleExport = async () => {
-    const headers = ["Timestamp", "Actor", "Role", "Module", "Action", "Entity ID", "Summary"];
-    const rows = filtered.map((l) => [
-      l.createdAt ?? "",
-      l.actorEmail,
-      l.actorRole,
-      l.module,
-      l.action,
-      l.entityId,
-      l.summary
-    ]);
-    const res = await exportCsvApi({ reportType: "audit_logs", headers, rows });
-    triggerCsvDownload(res.filename, res.csv);
+    setExportError(null);
+    try {
+      const headers = ["Timestamp", "Actor", "Role", "Module", "Action", "Entity ID", "Summary"];
+      const rows = filtered.map((l) => [
+        l.createdAt ?? "",
+        l.actorEmail,
+        l.actorRole,
+        l.module,
+        l.action,
+        l.entityId,
+        l.summary
+      ]);
+      const res = await exportCsvApi({ reportType: "audit_logs", headers, rows });
+      triggerCsvDownload(res.filename, res.csv);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "Failed to export audit logs.");
+    }
   };
+  if (loadingData && auditLogs.length === 0) {
+    return <PageLoading cards={2} />;
+  }
+  if (errorMessage && auditLogs.length === 0) {
+    return <PageError message={errorMessage} onRetry={() => refreshData()} />;
+  }
   return <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -63,6 +76,7 @@ function AuditLogsPage() {
         </button>
       </div>
 
+      {exportError && <PageError message={exportError} />}
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -95,7 +109,7 @@ function AuditLogsPage() {
               Workspace mutations are automatically recorded here for compliance review.
             </p>
           </div> : <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <th className="py-3 px-5">Timestamp</th>

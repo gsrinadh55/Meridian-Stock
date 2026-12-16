@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Edit2, FolderKanban, Plus, Trash2 } from "lucide-react";
 import { useInventory } from "../context/InventoryContext";
 import { Modal } from "../components/Modal";
+import { PageError, PageLoading } from "../components/PageState";
 import { deleteCategory, saveCategory } from "../lib/firestoreService";
 const categoryFormSchema = z.object({
   name: z.string().trim().min(2, "Category name is required").max(80),
@@ -13,11 +14,12 @@ const categoryFormSchema = z.object({
   targetMarginPct: z.number().min(0, "Min 0%").max(100, "Max 100%")
 });
 function CategoriesPage() {
-  const { user, categories, products, refreshData, formatMoney } = useInventory();
+  const { user, categories, products, loadingData, errorMessage, refreshData, formatMoney } = useInventory();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [pageError, setPageError] = useState(null);
   const {
     register,
     handleSubmit,
@@ -80,13 +82,22 @@ function CategoriesPage() {
   const handleDelete = async (cat) => {
     if (!user) return;
     setSubmitting(true);
+    setPageError(null);
     try {
       await deleteCategory(user.uid, cat);
       await refreshData();
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : "Failed to delete category.");
     } finally {
       setSubmitting(false);
     }
   };
+  if (loadingData && categories.length === 0) {
+    return <PageLoading cards={2} />;
+  }
+  if (errorMessage && categories.length === 0) {
+    return <PageError message={errorMessage} onRetry={() => refreshData()} />;
+  }
   return <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -106,6 +117,7 @@ function CategoriesPage() {
         </button>
       </div>
 
+      {pageError && <PageError message={pageError} />}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {categories.length === 0 ? <div className="p-12 text-center space-y-2">
             <FolderKanban className="w-8 h-8 text-slate-300 mx-auto" />
@@ -114,7 +126,7 @@ function CategoriesPage() {
               Create categories to group products, compare margins, and filter valuation reports.
             </p>
           </div> : <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                   <th className="py-3 px-5">Category / Code</th>
