@@ -2,8 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import path from 'path';
-import apiRouter from './routes/api.js';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { createApiApp } from './app.js';
 
 function resolvePort() {
   const portFlagIdx = process.argv.indexOf('--port');
@@ -16,18 +15,10 @@ function resolvePort() {
 }
 
 async function startServer() {
-  const app = express();
+  const app = createApiApp();
   const httpServer = http.createServer(app);
   const PORT = resolvePort();
   const isProd = process.env.NODE_ENV === 'production';
-
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '2mb' }));
-
-  // Mount modular REST API routes
-  app.use('/api', apiRouter);
-  app.use('/api', notFoundHandler);
-  app.use(errorHandler);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
