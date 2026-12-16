@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace owner profile and store configuration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP", "INR", "CAD", "AUD"], "maxLength": 10 },
+        "role": { "type": "string", "enum": ["owner", "manager", "staff", "viewer"], "maxLength": 20 },
+        "seededDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "businessName", "currency", "role", "seededDemo", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category classification with target gross margin.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "targetMarginPct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "code", "description", "targetMarginPct", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Vendor or wholesale supplier providing inventory replenishment.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 260 },
+        "leadTimeDays": { "type": "number" },
+        "paymentTerms": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "inactive"], "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "contactName", "email", "phone", "address", "leadTimeDays", "paymentTerms", "rating", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory SKU with pricing, stock thresholds, and supplier linkage.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "maxLength": 140 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "currentStock": { "type": "number" },
+        "reorderLevel": { "type": "number" },
+        "maxStockLevel": { "type": "number" },
+        "leadTimeDays": { "type": "number" },
+        "location": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["active", "discontinued"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sku", "name", "category", "supplierId", "supplierName", "unit", "costPrice", "sellingPrice", "currentStock", "reorderLevel", "maxStockLevel", "leadTimeDays", "location", "imageUrl", "status", "createdAt", "updatedAt"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Inbound replenishment purchase order from a supplier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "quantity": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "received", "cancelled"], "maxLength": 20 },
+        "orderDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "expectedDate": { "type": "string", "maxLength": 40 },
+        "receivedDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "orderNumber", "supplierId", "supplierName", "productId", "productName", "sku", "quantity", "unitCost", "totalCost", "status", "orderDate", "expectedDate", "receivedDate", "notes", "createdAt", "updatedAt"]
+    },
+    "SaleRecord": {
+      "title": "SaleRecord",
+      "description": "Outbound sales transaction used for revenue tracking and demand forecasting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "channel": { "type": "string", "enum": ["retail", "wholesale", "online", "direct"], "maxLength": 20 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "profit": { "type": "number" },
+        "saleDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "invoiceNumber", "productId", "productName", "sku", "customerName", "channel", "quantity", "unitPrice", "unitCost", "totalRevenue", "profit", "saleDate", "notes", "createdAt", "updatedAt"]
+    },
+    "SalesReturn": {
+      "title": "SalesReturn",
+      "description": "Customer sales return linked to a sale and product, optionally restocking inventory.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "returnNumber": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "saleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "quantity": { "type": "number" },
+        "refundAmount": { "type": "number" },
+        "restockToInventory": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "returnDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "returnNumber", "saleId", "invoiceNumber", "productId", "productName", "sku", "customerName", "quantity", "refundAmount", "restockToInventory", "reason", "returnDate", "createdAt"]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Immutable stock movement audit log entry for purchases, sales, returns, and adjustments.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "type": { "type": "string", "enum": ["purchase", "sale", "adjustment_in", "adjustment_out", "return"], "maxLength": 30 },
+        "quantityChange": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "referenceType": { "type": "string", "enum": ["purchase", "sale", "return", "manual"], "maxLength": 20 },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "movementDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "productId", "productName", "sku", "type", "quantityChange", "previousStock", "newStock", "referenceType", "referenceId", "reason", "movementDate", "createdAt"]
+    },
+    "ForecastSnapshot": {
+      "title": "ForecastSnapshot",
+      "description": "Persisted demand forecast run computed by the forecasting engine.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "method": { "type": "string", "enum": ["moving_average", "weighted_moving_average", "exponential_smoothing", "linear_trend", "ensemble"], "maxLength": 40 },
+        "horizonDays": { "type": "number" },
+        "predictedTotalDemand": { "type": "number" },
+        "avgDailyDemand": { "type": "number" },
+        "recommendedReorderQty": { "type": "number" },
+        "daysUntilStockout": { "type": "number" },
+        "velocityClass": { "type": "string", "enum": ["fast", "medium", "slow", "dead"], "maxLength": 20 },
+        "confidenceScore": { "type": "number" },
+        "generatedDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "productId", "productName", "sku", "method", "horizonDays", "predictedTotalDemand", "avgDailyDemand", "recommendedReorderQty", "daysUntilStockout", "velocityClass", "confidenceScore", "generatedDate", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Workspace staff member assigned an operational RBAC role.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "role": { "type": "string", "enum": ["owner", "manager", "staff", "viewer"], "maxLength": 20 },
+        "department": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "invited", "suspended"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "email", "role", "department", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable compliance audit trail recording workspace operations.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "actorRole": { "type": "string", "enum": ["owner", "manager", "staff", "viewer"], "maxLength": 20 },
+        "module": { "type": "string", "enum": ["products", "categories", "suppliers", "purchases", "sales", "returns", "inventory", "forecasting", "team", "settings"], "maxLength": 30 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorEmail", "actorRole", "module", "action", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Workspace user profile and settings isolated per authenticated user."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories owned by the business workspace."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Suppliers owned by the authenticated business user."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Inventory catalog products owned by the authenticated business user."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrder" },
+      "description": "Inbound purchase orders linked to products and suppliers."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleRecord" },
+      "description": "Outbound sales transactions feeding demand analytics and forecasting."
+    },
+    "/salesReturns/{returnId}": {
+      "schema": { "$ref": "#/entities/SalesReturn" },
+      "description": "Customer sales returns linked to sales and products."
+    },
+    "/inventoryMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/InventoryMovement" },
+      "description": "Immutable stock movement audit log entries."
+    },
+    "/forecastSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/ForecastSnapshot" },
+      "description": "Saved statistical demand forecast runs per product."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Workspace staff members and their assigned RBAC roles."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable compliance audit trail entries for workspace actions."
+    }
+  }
+}

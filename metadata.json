@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Stock",
+  "description": "Smart inventory management and statistical demand forecasting platform for tracking stock, suppliers, purchases, sales, and reorder velocity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
